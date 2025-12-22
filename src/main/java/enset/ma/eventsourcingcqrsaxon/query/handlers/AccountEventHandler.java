@@ -4,12 +4,14 @@ import enset.ma.eventsourcingcqrsaxon.enums.TypeOperation;
 import enset.ma.eventsourcingcqrsaxon.events.*;
 import enset.ma.eventsourcingcqrsaxon.query.entities.Account;
 import enset.ma.eventsourcingcqrsaxon.query.entities.AccountOperation;
+import enset.ma.eventsourcingcqrsaxon.query.queries.WatchEventQuery;
 import enset.ma.eventsourcingcqrsaxon.query.repository.AccountOperationRepository;
 import enset.ma.eventsourcingcqrsaxon.query.repository.AccountRepository;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.axonframework.eventhandling.EventHandler;
 import org.axonframework.eventhandling.EventMessage;
+import org.axonframework.queryhandling.QueryUpdateEmitter;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -18,6 +20,8 @@ import org.springframework.stereotype.Component;
 public class AccountEventHandler {
     private AccountRepository accountRepository;
     private AccountOperationRepository accountOperationRepository;
+    private QueryUpdateEmitter queryUpdateEmitter;
+
     @EventHandler
     public  void on (AccountCreatedEvent event, EventMessage enventMessage) {
         log.info("*******************************");
@@ -67,7 +71,7 @@ public class AccountEventHandler {
         log.info("*******************************");
         log.info("AccountDebitedEvent received");
         log.info("*******************************");
-        Account account =accountRepository.findById(event.getAccountId()).orElseThrow(()->new RuntimeException("Account not found"));
+        Account account = accountRepository.findById(event.getAccountId()).orElseThrow(() -> new RuntimeException("Account not found"));
 
         AccountOperation accountOperation = AccountOperation.builder()
 
@@ -78,11 +82,14 @@ public class AccountEventHandler {
                 .account(account)
                 .build();
         accountOperationRepository.save(accountOperation);
-        account.setBalance(account.getBalance()-event.getAmount());
+        account.setBalance(account.getBalance() - event.getAmount());
         accountRepository.save(account);
+        log.info("==================== emitting  operation ====================");
+        queryUpdateEmitter.emit(WatchEventQuery.class,
+                e -> true, accountOperation);
     }
 
-    //   crediter  un  compte
+        //   crediter  un  compte
 
     @EventHandler
     public  void on (AccountCreditedEvent event, EventMessage enventMessage) {
@@ -102,6 +109,10 @@ public class AccountEventHandler {
         accountOperationRepository.save(accountOperation);
         account.setBalance(account.getBalance() + event.getAmount());
         accountRepository.save(account);
+        log.info("==================== emitting  operation ====================");
+        queryUpdateEmitter.emit(WatchEventQuery.class,
+                e->true,accountOperation);
+
     }
 }
 

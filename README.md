@@ -46,3 +46,15 @@ si on fait une tentative de crediter le compte on a :
 creation de la classe  event handler
 ![img_17.png](img_17.png)
 ![img_18.png](img_18.png)
+ test d u controller  query
+![img_19.png](img_19.png)
+![img_20.png](img_20.png)
+
+## Demarrage d'un servuer axon server
+on  l'active d'abor dans le  pom.xml ce qui permet d'utiliser eventstore dans axon seveur plution que dans note 
+base de donnée postgresql:
+ on  installe axon server via docker 
+
+![img_21.png](img_21.png)
+![img_22.png](img_22.png)
+![img_23.png](img_23.png)
