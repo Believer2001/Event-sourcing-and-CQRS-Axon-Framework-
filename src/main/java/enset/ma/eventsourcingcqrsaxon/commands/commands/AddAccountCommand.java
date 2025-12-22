@@ -4,11 +4,12 @@ package enset.ma.eventsourcingcqrsaxon.commands.commands;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import org.axonframework.modelling.command.AggregateIdentifier;
+import org.axonframework.modelling.command.TargetAggregateIdentifier;
 
 @Getter
 @AllArgsConstructor
 public class AddAccountCommand {
-     @AggregateIdentifier
+     @TargetAggregateIdentifier
     private  String id ;
     private  double initialBalance ;
     private  String currency ;
