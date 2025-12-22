@@ -2,10 +2,10 @@ package enset.ma.eventsourcingcqrsaxon.commands.aggregates;
 
 import enset.ma.eventsourcingcqrsaxon.commands.commands.AddAccountCommand;
 import enset.ma.eventsourcingcqrsaxon.commands.commands.CreditAccountCommand;
+import enset.ma.eventsourcingcqrsaxon.commands.commands.DebitAccountCommand;
+import enset.ma.eventsourcingcqrsaxon.commands.commands.UpdateAccountCommand;
 import enset.ma.eventsourcingcqrsaxon.enums.AccountStatus;
-import enset.ma.eventsourcingcqrsaxon.events.AccountActivactedEvent;
-import enset.ma.eventsourcingcqrsaxon.events.AccountCreatedEvent;
-import enset.ma.eventsourcingcqrsaxon.events.AccountCreditedEvent;
+import enset.ma.eventsourcingcqrsaxon.events.*;
 import lombok.extern.slf4j.Slf4j;
 import org.axonframework.commandhandling.CommandHandler;
 import org.axonframework.eventsourcing.EventSourcingHandler;
@@ -84,5 +84,54 @@ public class AccountAggregate {
         log.info("================== Account {} credited with amount {}", event.getAccountId(), event.getAmount());
         this.balance += event.getAmount();
     }
+
+    // pour  commande pour faire debiter un compte
+
+    @CommandHandler
+    public  void Handler(DebitAccountCommand command) {
+        log.info("==================debit   account {}", command.toString());
+        if(!status.equals(AccountStatus.ACTIVATED)) throw  new RuntimeException("the  account is not activated");
+
+        if(this.balance <command.getAmount())
+            throw new IllegalArgumentException(" balance insufficient  ");
+        if(command.getAmount() <= 0)
+            throw new IllegalArgumentException("debit amount cannot be negative or zero");
+
+        AggregateLifecycle.apply(new AccountDebitedEvent(
+                command.getId(),
+                command.getAmount(),
+                command.getCurrency()
+        ));
+    }
+
+    @EventSourcingHandler
+    public  void On(AccountDebitedEvent event) {
+        log.info("================== Account {} debited with amount {}", event.getAccountId(), event.getAmount());
+        this.balance -= event.getAmount();
+    }
+
+
+    // pour faire la mise a jour du statu du compte
+    @CommandHandler
+    public  void Handler(UpdateAccountCommand command) {
+        log.info("==================update account account status {}", command.toString());
+
+        if(this.accountId==null)
+            throw new IllegalArgumentException(" le compte n'exite pas  ");
+        if(this.status==command.getStatus())
+            throw new IllegalArgumentException(" le compte est deja dans ce status"+command.getStatus().toString());
+        AggregateLifecycle.apply(new AccountUpdateStatusEvent(
+                command.getId(),
+                command.getStatus()
+        ));
+    }
+
+    @EventSourcingHandler
+    public  void On(AccountUpdateStatusEvent event) {
+        log.info("================== Account {} status updated  to {}", event.getAccountId(), event.getStatus());
+        this.status = event.getStatus();
+    }
+
+
 
 }
